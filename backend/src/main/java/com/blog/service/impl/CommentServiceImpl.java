@@ -1,0 +1,71 @@
+package com.blog.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.exception.BusinessException;
+import com.blog.common.utils.IpUtil;
+import com.blog.entity.Comment;
+import com.blog.mapper.CommentMapper;
+import com.blog.service.CommentService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 评论服务实现类
+ */
+@Slf4j
+@Service
+public class CommentServiceImpl implements CommentService {
+    
+    @Autowired
+    private CommentMapper commentMapper;
+    
+    @Override
+    public Page<Comment> pageComments(Long articleId, Integer current, Integer size) {
+        Page<Comment> page = new Page<>(current, size);
+        LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Comment::getArticleId, articleId)
+               .eq(Comment::getStatus, 1)  // 只查询已通过的评论
+               .isNull(Comment::getParentId)  // 只查询顶级评论
+               .orderByDesc(Comment::getCreatedAt);
+        return commentMapper.selectPage(page, wrapper);
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createComment(Comment comment, HttpServletRequest request) {
+        // 获取 IP 地址
+        String ip = IpUtil.getClientIp(request);
+        comment.setIpAddress(ip);
+        
+        // 如果是游客评论，基于 IP 生成昵称
+        if (comment.getUserId() == null) {
+            comment.setNickname(IpUtil.generateVisitorNickname(ip));
+            comment.setEmail(null);
+        }
+        
+        // 获取 User-Agent
+        comment.setUserAgent(request.getHeader("User-Agent"));
+        
+        // 默认状态为已通过（阶段 3 会加 AI 审查）
+        comment.setStatus(1);
+        
+        commentMapper.insert(comment);
+        log.info("创建评论：{} - {}", comment.getNickname(), comment.getContent());
+        return comment.getId();
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteComment(Long id) {
+        Comment comment = commentMapper.selectById(id);
+        if (comment == null) {
+            throw new BusinessException("评论不存在");
+        }
+        commentMapper.deleteById(id);
+        log.info("删除评论：{}", id);
+    }
+}

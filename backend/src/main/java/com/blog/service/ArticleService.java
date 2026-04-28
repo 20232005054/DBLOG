@@ -1,0 +1,40 @@
+package com.blog.service;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.entity.Article;
+
+/**
+ * 文章服务接口
+ */
+public interface ArticleService {
+    
+    /**
+     * 分页查询文章列表
+     */
+    Page<Article> pageArticles(Integer current, Integer size, Long categoryId, String keyword);
+    
+    /**
+     * 根据 ID 查询文章详情
+     */
+    Article getArticleById(Long id);
+    
+    /**
+     * 创建文章
+     */
+    Long createArticle(Article article);
+    
+    /**
+     * 更新文章
+     */
+    void updateArticle(Article article);
+    
+    /**
+     * 删除文章
+     */
+    void deleteArticle(Long id);
+    
+    /**
+     * 增加浏览量
+     */
+    void incrementViewCount(Long id);
+}

@@ -1,0 +1,59 @@
+package com.blog.service.impl;
+
+import com.blog.common.exception.BusinessException;
+import com.blog.entity.Tag;
+import com.blog.mapper.TagMapper;
+import com.blog.service.TagService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * 标签服务实现类
+ */
+@Slf4j
+@Service
+public class TagServiceImpl implements TagService {
+    
+    @Autowired
+    private TagMapper tagMapper;
+    
+    @Override
+    public List<Tag> listTags() {
+        return tagMapper.selectList(null);
+    }
+    
+    @Override
+    public Tag getTagById(Long id) {
+        Tag tag = tagMapper.selectById(id);
+        if (tag == null) {
+            throw new BusinessException("标签不存在");
+        }
+        return tag;
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createTag(Tag tag) {
+        tagMapper.insert(tag);
+        return tag.getId();
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateTag(Tag tag) {
+        getTagById(tag.getId());
+        tagMapper.updateById(tag);
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteTag(Long id) {
+        Tag tag = getTagById(id);
+        tagMapper.deleteById(id);
+        log.info("删除标签：{}", tag.getName());
+    }
+}

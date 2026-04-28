@@ -507,7 +507,7 @@ Authorization: Bearer {token}
     "list": [
       {
         "id": 1,
-        "nickname": "访客",
+        "nickname": "游客12345",
         "content": "评论内容",
         "createdAt": "2026-04-28 10:00:00",
         "replies": [
@@ -532,12 +532,15 @@ Authorization: Bearer {token}
 **请求参数**：
 ```json
 {
-  "nickname": "访客",
-  "email": "visitor@example.com",
   "content": "评论内容",
   "parentId": null
 }
 ```
+
+**说明**：
+- 游客评论：昵称基于 IP 自动生成（如"游客12345"），同一 IP 昵称固定
+- 登录用户：使用账号昵称
+- 评论会经过 AI 自动审查（阶段 3）
 
 **响应**：
 ```json
@@ -545,7 +548,9 @@ Authorization: Bearer {token}
   "code": 200,
   "message": "评论成功",
   "data": {
-    "id": 1
+    "id": 1,
+    "nickname": "游客12345",
+    "status": 1
   }
 }
 ```
@@ -583,11 +588,14 @@ Authorization: Bearer {token}
 **请求参数**：
 ```json
 {
-  "nickname": "访客",
-  "email": "visitor@example.com",
-  "content": "留言内容"
+  "content": "留言内容",
+  "parentId": null
 }
 ```
+
+**说明**：
+- 游客留言：昵称基于 IP 自动生成（如"游客12345"）
+- 登录用户：使用账号昵称
 
 ---
 
