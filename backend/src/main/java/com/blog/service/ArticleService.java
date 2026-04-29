@@ -54,4 +54,14 @@ public interface ArticleService {
      * 根据文章 ID 查询标签 ID 列表
      */
     List<Long> getTagIdsByArticleId(Long articleId);
+    
+    /**
+     * 统计分类下的文章数（只统计已发布）
+     */
+    Integer countByCategoryId(Long categoryId);
+    
+    /**
+     * 统计标签下的文章数（只统计已发布）
+     */
+    Integer countByTagId(Long tagId);
 }

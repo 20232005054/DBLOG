@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.entity.Comment;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.List;
+
 /**
  * 评论服务接口
  */
@@ -23,4 +25,14 @@ public interface CommentService {
      * 删除评论
      */
     void deleteComment(Long id);
+    
+    /**
+     * 统计文章评论数
+     */
+    Integer countByArticleId(Long articleId);
+    
+    /**
+     * 查询评论的回复列表
+     */
+    List<Comment> listReplies(Long parentId);
 }

@@ -40,8 +40,8 @@ server:
 
 # JWT 配置
 jwt:
-  secret: your-secret-key-change-this-in-production
-  expiration: 86400
+  secret: your-secret-key-change-this-in-production-please-use-a-long-random-string
+  expiration: 604800  # 7天有效期（单位：秒）
 
 # 日志配置
 logging:

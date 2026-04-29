@@ -1,6 +1,7 @@
 package com.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.blog.common.exception.BusinessException;
 import com.blog.entity.User;
 import com.blog.mapper.UserMapper;
 import com.blog.service.UserService;
@@ -28,5 +29,21 @@ public class UserServiceImpl implements UserService {
     @Override
     public User getUserById(Long id) {
         return userMapper.selectById(id);
+    }
+    
+    @Override
+    public User login(String username, String password) {
+        User user = getUserByUsername(username);
+        if (user == null) {
+            throw new BusinessException("用户名或密码错误");
+        }
+        
+        // TODO: 密码应该加密存储，这里暂时明文比对
+        if (!password.equals(user.getPassword())) {
+            throw new BusinessException("用户名或密码错误");
+        }
+        
+        log.info("用户登录成功：{}", username);
+        return user;
     }
 }

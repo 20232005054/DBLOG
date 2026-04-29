@@ -11,12 +11,14 @@ import com.blog.entity.Category;
 import com.blog.entity.Tag;
 import com.blog.service.ArticleService;
 import com.blog.service.CategoryService;
+import com.blog.service.CommentService;
 import com.blog.service.TagService;
 import com.blog.vo.ArticleDetailVO;
 import com.blog.vo.ArticleVO;
 import com.blog.vo.TagVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -41,6 +43,9 @@ public class ArticleController {
     
     @Autowired
     private TagService tagService;
+    
+    @Autowired
+    private CommentService commentService;
     
     @Operation(summary = "分页查询文章列表（前台）")
     @GetMapping
@@ -116,8 +121,8 @@ public class ArticleController {
                 vo.setTags(new ArrayList<>());
             }
             
-            // TODO: 统计评论数
-            vo.setCommentCount(0);
+            // 统计评论数
+            vo.setCommentCount(commentService.countByArticleId(article.getId()));
             
             return vo;
         }).collect(Collectors.toList());
@@ -167,16 +172,17 @@ public class ArticleController {
             vo.setTags(new ArrayList<>());
         }
         
-        // TODO: 统计评论数
-        vo.setCommentCount(0);
-        // TODO: 查询上一篇/下一篇
+        // 统计评论数
+        vo.setCommentCount(commentService.countByArticleId(article.getId()));
+        
+        // TODO: 查询上一篇/下一篇（阶段 2 增强功能）
         
         return Result.success(vo);
     }
     
     @Operation(summary = "创建文章")
     @PostMapping("/admin")
-    public Result<Long> createArticle(@Valid @RequestBody ArticleDTO dto) {
+    public Result<Long> createArticle(@Valid @RequestBody ArticleDTO dto, HttpServletRequest request) {
         Article article = new Article();
         article.setTitle(dto.getTitle());
         article.setContent(dto.getContent());
@@ -184,7 +190,10 @@ public class ArticleController {
         article.setCoverImage(dto.getCoverImage());
         article.setCategoryId(dto.getCategoryId());
         article.setStatus(dto.getStatus());
-        article.setUserId(1L);  // TODO: 从 JWT 获取当前用户ID
+        
+        // 从 JWT 获取当前用户ID
+        Long userId = (Long) request.getAttribute("userId");
+        article.setUserId(userId != null ? userId : 1L);
         
         Long id = articleService.createArticle(article);
         

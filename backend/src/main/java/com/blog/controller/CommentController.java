@@ -44,7 +44,19 @@ public class CommentController {
             vo.setNickname(comment.getNickname());
             vo.setContent(comment.getContent());
             vo.setCreatedAt(comment.getCreatedAt());
-            // TODO: 查询回复列表
+            
+            // 查询回复列表
+            List<Comment> replies = commentService.listReplies(comment.getId());
+            List<CommentVO> replyVOs = replies.stream().map(reply -> {
+                CommentVO replyVO = new CommentVO();
+                replyVO.setId(reply.getId());
+                replyVO.setNickname(reply.getNickname());
+                replyVO.setContent(reply.getContent());
+                replyVO.setCreatedAt(reply.getCreatedAt());
+                return replyVO;
+            }).collect(Collectors.toList());
+            vo.setReplies(replyVOs);
+            
             return vo;
         }).collect(Collectors.toList());
         
@@ -59,7 +71,14 @@ public class CommentController {
         comment.setArticleId(dto.getArticleId());
         comment.setContent(dto.getContent());
         comment.setParentId(dto.getParentId());
-        // TODO: 从 JWT 获取用户ID（如果已登录）
+        
+        // 从 JWT 获取用户ID（如果已登录）
+        Long userId = (Long) request.getAttribute("userId");
+        if (userId != null) {
+            comment.setUserId(userId);
+        }
+        // 如果未登录，createComment 方法会自动生成游客昵称
+        
         Long id = commentService.createComment(comment, request);
         return Result.success(id);
     }

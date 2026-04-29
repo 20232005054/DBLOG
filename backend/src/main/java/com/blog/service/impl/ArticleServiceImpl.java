@@ -179,4 +179,39 @@ public class ArticleServiceImpl implements ArticleService {
             .map(ArticleTag::getTagId)
             .collect(Collectors.toList());
     }
+    
+    @Override
+    public Integer countByCategoryId(Long categoryId) {
+        Long count = articleMapper.selectCount(
+            new LambdaQueryWrapper<Article>()
+                .eq(Article::getCategoryId, categoryId)
+                .eq(Article::getStatus, 1)  // 只统计已发布的文章
+        );
+        return count.intValue();
+    }
+    
+    @Override
+    public Integer countByTagId(Long tagId) {
+        // 先查询该标签关联的所有文章ID
+        List<ArticleTag> articleTags = articleTagMapper.selectList(
+            new LambdaQueryWrapper<ArticleTag>()
+                .eq(ArticleTag::getTagId, tagId)
+        );
+        
+        if (articleTags.isEmpty()) {
+            return 0;
+        }
+        
+        List<Long> articleIds = articleTags.stream()
+            .map(ArticleTag::getArticleId)
+            .collect(Collectors.toList());
+        
+        // 统计这些文章中已发布的数量
+        Long count = articleMapper.selectCount(
+            new LambdaQueryWrapper<Article>()
+                .in(Article::getId, articleIds)
+                .eq(Article::getStatus, 1)  // 只统计已发布的文章
+        );
+        return count.intValue();
+    }
 }

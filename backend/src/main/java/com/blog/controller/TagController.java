@@ -25,6 +25,9 @@ public class TagController {
     @Autowired
     private TagService tagService;
     
+    @Autowired
+    private com.blog.service.ArticleService articleService;
+    
     @Operation(summary = "获取标签列表")
     @GetMapping
     public Result<List<TagVO>> listTags() {
@@ -36,8 +39,8 @@ public class TagController {
             vo.setId(tag.getId());
             vo.setName(tag.getName());
             vo.setColor(tag.getColor());
-            // TODO: 统计文章数
-            vo.setArticleCount(0);
+            // 统计文章数
+            vo.setArticleCount(articleService.countByTagId(tag.getId()));
             return vo;
         }).collect(Collectors.toList());
         

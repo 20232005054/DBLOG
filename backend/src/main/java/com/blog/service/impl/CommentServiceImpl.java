@@ -68,4 +68,23 @@ public class CommentServiceImpl implements CommentService {
         commentMapper.deleteById(id);
         log.info("删除评论：{}", id);
     }
+    
+    @Override
+    public Integer countByArticleId(Long articleId) {
+        Long count = commentMapper.selectCount(
+            new LambdaQueryWrapper<Comment>()
+                .eq(Comment::getArticleId, articleId)
+                .eq(Comment::getStatus, 1)  // 只统计已通过的评论
+        );
+        return count.intValue();
+    }
+    
+    @Override
+    public java.util.List<Comment> listReplies(Long parentId) {
+        LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Comment::getParentId, parentId)
+               .eq(Comment::getStatus, 1)
+               .orderByAsc(Comment::getCreatedAt);
+        return commentMapper.selectList(wrapper);
+    }
 }

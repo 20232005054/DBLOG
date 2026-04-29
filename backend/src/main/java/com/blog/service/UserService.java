@@ -16,4 +16,9 @@ public interface UserService {
      * 根据 ID 查询用户
      */
     User getUserById(Long id);
+    
+    /**
+     * 用户登录验证
+     */
+    User login(String username, String password);
 }

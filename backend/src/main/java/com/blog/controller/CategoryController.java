@@ -26,6 +26,9 @@ public class CategoryController {
     @Autowired
     private CategoryService categoryService;
     
+    @Autowired
+    private com.blog.service.ArticleService articleService;
+    
     @Operation(summary = "获取分类列表")
     @GetMapping
     public Result<List<CategoryVO>> listCategories() {
@@ -38,8 +41,8 @@ public class CategoryController {
             vo.setName(category.getName());
             vo.setDescription(category.getDescription());
             vo.setSortOrder(category.getSortOrder());
-            // TODO: 统计文章数
-            vo.setArticleCount(0);
+            // 统计文章数
+            vo.setArticleCount(articleService.countByCategoryId(category.getId()));
             return vo;
         }).collect(Collectors.toList());
         
