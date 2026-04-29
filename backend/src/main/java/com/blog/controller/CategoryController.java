@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 分类控制器
@@ -28,9 +29,21 @@ public class CategoryController {
     @Operation(summary = "获取分类列表")
     @GetMapping
     public Result<List<CategoryVO>> listCategories() {
-        List<Category> categories = categoryService.listAll();
-        // TODO: 转换为 VO 并统计文章数
-        return Result.success(null);
+        List<Category> categories = categoryService.listCategories();
+        
+        // 转换为 VO
+        List<CategoryVO> voList = categories.stream().map(category -> {
+            CategoryVO vo = new CategoryVO();
+            vo.setId(category.getId());
+            vo.setName(category.getName());
+            vo.setDescription(category.getDescription());
+            vo.setSortOrder(category.getSortOrder());
+            // TODO: 统计文章数
+            vo.setArticleCount(0);
+            return vo;
+        }).collect(Collectors.toList());
+        
+        return Result.success(voList);
     }
     
     @Operation(summary = "创建分类")

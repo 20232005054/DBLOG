@@ -3,15 +3,22 @@ package com.blog.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.entity.Article;
 
+import java.util.List;
+
 /**
  * 文章服务接口
  */
 public interface ArticleService {
     
     /**
-     * 分页查询文章列表
+     * 分页查询文章列表（前台 - 只查已发布）
      */
     Page<Article> pageArticles(Integer current, Integer size, Long categoryId, String keyword);
+    
+    /**
+     * 分页查询文章列表（后台 - 查所有状态）
+     */
+    Page<Article> pageArticlesAdmin(Integer current, Integer size, Integer status, Long categoryId, String keyword);
     
     /**
      * 根据 ID 查询文章详情
@@ -37,4 +44,14 @@ public interface ArticleService {
      * 增加浏览量
      */
     void incrementViewCount(Long id);
+    
+    /**
+     * 保存文章标签关联
+     */
+    void saveArticleTags(Long articleId, List<Long> tagIds);
+    
+    /**
+     * 根据文章 ID 查询标签 ID 列表
+     */
+    List<Long> getTagIdsByArticleId(Long articleId);
 }

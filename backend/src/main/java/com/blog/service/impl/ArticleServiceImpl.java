@@ -1,10 +1,13 @@
 package com.blog.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.exception.BusinessException;
 import com.blog.entity.Article;
+import com.blog.entity.ArticleTag;
 import com.blog.mapper.ArticleMapper;
+import com.blog.mapper.ArticleTagMapper;
 import com.blog.service.ArticleService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 文章服务实现类
@@ -24,12 +29,15 @@ public class ArticleServiceImpl implements ArticleService {
     @Autowired
     private ArticleMapper articleMapper;
     
+    @Autowired
+    private ArticleTagMapper articleTagMapper;
+    
     @Override
     public Page<Article> pageArticles(Integer current, Integer size, Long categoryId, String keyword) {
         Page<Article> page = new Page<>(current, size);
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<>();
         
-        // 只查询已发布的文章
+        // 前台只查询已发布的文章
         wrapper.eq(Article::getStatus, 1);
         
         // 分类筛选
@@ -46,6 +54,34 @@ public class ArticleServiceImpl implements ArticleService {
         
         // 按发布时间倒序
         wrapper.orderByDesc(Article::getPublishedAt);
+        
+        return articleMapper.selectPage(page, wrapper);
+    }
+    
+    @Override
+    public Page<Article> pageArticlesAdmin(Integer current, Integer size, Integer status, Long categoryId, String keyword) {
+        Page<Article> page = new Page<>(current, size);
+        LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<>();
+        
+        // 状态筛选（null 表示查询所有状态）
+        if (status != null) {
+            wrapper.eq(Article::getStatus, status);
+        }
+        
+        // 分类筛选
+        if (categoryId != null) {
+            wrapper.eq(Article::getCategoryId, categoryId);
+        }
+        
+        // 关键词搜索
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(Article::getTitle, keyword)
+                             .or()
+                             .like(Article::getContent, keyword));
+        }
+        
+        // 按创建时间倒序
+        wrapper.orderByDesc(Article::getCreatedAt);
         
         return articleMapper.selectPage(page, wrapper);
     }
@@ -110,5 +146,37 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = getArticleById(id);
         article.setViewCount(article.getViewCount() + 1);
         articleMapper.updateById(article);
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveArticleTags(Long articleId, List<Long> tagIds) {
+        // 1. 删除旧的标签关联
+        articleTagMapper.delete(
+            new LambdaQueryWrapper<ArticleTag>()
+                .eq(ArticleTag::getArticleId, articleId)
+        );
+        
+        // 2. 保存新的标签关联
+        if (CollUtil.isNotEmpty(tagIds)) {
+            for (Long tagId : tagIds) {
+                ArticleTag articleTag = new ArticleTag();
+                articleTag.setArticleId(articleId);
+                articleTag.setTagId(tagId);
+                articleTagMapper.insert(articleTag);
+            }
+            log.info("保存文章标签关联：articleId={}, tagIds={}", articleId, tagIds);
+        }
+    }
+    
+    @Override
+    public List<Long> getTagIdsByArticleId(Long articleId) {
+        List<ArticleTag> articleTags = articleTagMapper.selectList(
+            new LambdaQueryWrapper<ArticleTag>()
+                .eq(ArticleTag::getArticleId, articleId)
+        );
+        return articleTags.stream()
+            .map(ArticleTag::getTagId)
+            .collect(Collectors.toList());
     }
 }

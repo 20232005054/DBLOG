@@ -15,6 +15,9 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
  * 评论控制器
  */
@@ -33,8 +36,19 @@ public class CommentController {
             @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
             @Parameter(description = "每页数量") @RequestParam(defaultValue = "20") Integer size) {
         Page<Comment> page = commentService.pageComments(articleId, current, size);
-        // TODO: 转换为 VO 并查询回复
-        PageResult<CommentVO> result = new PageResult<>(page.getTotal(), null);
+        
+        // 转换为 VO
+        List<CommentVO> voList = page.getRecords().stream().map(comment -> {
+            CommentVO vo = new CommentVO();
+            vo.setId(comment.getId());
+            vo.setNickname(comment.getNickname());
+            vo.setContent(comment.getContent());
+            vo.setCreatedAt(comment.getCreatedAt());
+            // TODO: 查询回复列表
+            return vo;
+        }).collect(Collectors.toList());
+        
+        PageResult<CommentVO> result = new PageResult<>(page.getTotal(), voList);
         return Result.success(result);
     }
     

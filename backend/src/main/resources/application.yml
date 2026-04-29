@@ -29,6 +29,8 @@ mybatis-plus:
       logic-not-delete-value: 0
   # Mapper XML 文件位置
   mapper-locations: classpath:mapper/*.xml
+  # 实体类扫描路径
+  type-aliases-package: com.blog.entity
 
 # 服务器配置
 server:

@@ -2,7 +2,6 @@ package com.blog.controller;
 
 import com.blog.common.Result;
 import com.blog.dto.TagDTO;
-import com.blog.entity.Tag;
 import com.blog.service.TagService;
 import com.blog.vo.TagVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 标签控制器
@@ -28,15 +28,26 @@ public class TagController {
     @Operation(summary = "获取标签列表")
     @GetMapping
     public Result<List<TagVO>> listTags() {
-        List<Tag> tags = tagService.listAll();
-        // TODO: 转换为 VO 并统计文章数
-        return Result.success(null);
+        List<com.blog.entity.Tag> tags = tagService.listTags();
+        
+        // 转换为 VO
+        List<TagVO> voList = tags.stream().map(tag -> {
+            TagVO vo = new TagVO();
+            vo.setId(tag.getId());
+            vo.setName(tag.getName());
+            vo.setColor(tag.getColor());
+            // TODO: 统计文章数
+            vo.setArticleCount(0);
+            return vo;
+        }).collect(Collectors.toList());
+        
+        return Result.success(voList);
     }
     
     @Operation(summary = "创建标签")
     @PostMapping("/admin")
     public Result<Long> createTag(@Valid @RequestBody TagDTO dto) {
-        Tag tag = new Tag();
+        com.blog.entity.Tag tag = new com.blog.entity.Tag();
         tag.setName(dto.getName());
         tag.setColor(dto.getColor());
         Long id = tagService.createTag(tag);
@@ -48,7 +59,7 @@ public class TagController {
     public Result<Void> updateTag(
             @Parameter(description = "标签ID") @PathVariable Long id,
             @Valid @RequestBody TagDTO dto) {
-        Tag tag = new Tag();
+        com.blog.entity.Tag tag = new com.blog.entity.Tag();
         tag.setId(id);
         tag.setName(dto.getName());
         tag.setColor(dto.getColor());

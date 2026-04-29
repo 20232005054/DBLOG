@@ -1,25 +1,34 @@
 package com.blog.controller;
 
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.PageResult;
 import com.blog.common.Result;
 import com.blog.dto.ArticleDTO;
 import com.blog.dto.ArticleQueryDTO;
 import com.blog.entity.Article;
+import com.blog.entity.Category;
+import com.blog.entity.Tag;
 import com.blog.service.ArticleService;
+import com.blog.service.CategoryService;
+import com.blog.service.TagService;
 import com.blog.vo.ArticleDetailVO;
 import com.blog.vo.ArticleVO;
+import com.blog.vo.TagVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
  * 文章控制器
  */
-@Tag(name = "文章管理")
+@io.swagger.v3.oas.annotations.tags.Tag(name = "文章管理")
 @RestController
 @RequestMapping("/api/articles")
 public class ArticleController {
@@ -27,7 +36,13 @@ public class ArticleController {
     @Autowired
     private ArticleService articleService;
     
-    @Operation(summary = "分页查询文章列表")
+    @Autowired
+    private CategoryService categoryService;
+    
+    @Autowired
+    private TagService tagService;
+    
+    @Operation(summary = "分页查询文章列表（前台）")
     @GetMapping
     public Result<PageResult<ArticleVO>> listArticles(ArticleQueryDTO queryDTO) {
         Page<Article> page = articleService.pageArticles(
@@ -36,9 +51,76 @@ public class ArticleController {
                 queryDTO.getCategoryId(),
                 queryDTO.getKeyword()
         );
-        // TODO: 转换为 VO
-        PageResult<ArticleVO> result = new PageResult<>(page.getTotal(), null);
+        
+        // 转换为 VO
+        List<ArticleVO> voList = convertToArticleVOList(page.getRecords());
+        
+        PageResult<ArticleVO> result = new PageResult<>(page.getTotal(), voList);
         return Result.success(result);
+    }
+    
+    @Operation(summary = "分页查询文章列表（后台管理）")
+    @GetMapping("/admin")
+    public Result<PageResult<ArticleVO>> listArticlesAdmin(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
+            @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size,
+            @Parameter(description = "状态（0-草稿 1-已发布，不传查所有）") @RequestParam(required = false) Integer status,
+            @Parameter(description = "分类ID") @RequestParam(required = false) Long categoryId,
+            @Parameter(description = "关键词") @RequestParam(required = false) String keyword) {
+        
+        Page<Article> page = articleService.pageArticlesAdmin(current, size, status, categoryId, keyword);
+        
+        // 转换为 VO
+        List<ArticleVO> voList = convertToArticleVOList(page.getRecords());
+        
+        PageResult<ArticleVO> result = new PageResult<>(page.getTotal(), voList);
+        return Result.success(result);
+    }
+    
+    /**
+     * 转换 Article 列表为 ArticleVO 列表
+     */
+    private List<ArticleVO> convertToArticleVOList(List<Article> articles) {
+        return articles.stream().map(article -> {
+            ArticleVO vo = new ArticleVO();
+            vo.setId(article.getId());
+            vo.setTitle(article.getTitle());
+            vo.setSummary(article.getSummary());
+            vo.setCoverImage(article.getCoverImage());
+            vo.setViewCount(article.getViewCount());
+            vo.setLikeCount(article.getLikeCount());
+            vo.setWordCount(article.getWordCount());
+            vo.setReadTime(article.getReadTime());
+            vo.setCreatedAt(article.getCreatedAt());
+            vo.setPublishedAt(article.getPublishedAt());
+            
+            // 查询分类名称
+            if (article.getCategoryId() != null) {
+                Category category = categoryService.getCategoryById(article.getCategoryId());
+                vo.setCategoryName(category.getName());
+            }
+            
+            // 查询标签列表
+            List<Long> tagIds = articleService.getTagIdsByArticleId(article.getId());
+            if (CollUtil.isNotEmpty(tagIds)) {
+                List<TagVO> tagVOs = tagIds.stream().map(tagId -> {
+                    Tag tag = tagService.getTagById(tagId);
+                    TagVO tagVO = new TagVO();
+                    tagVO.setId(tag.getId());
+                    tagVO.setName(tag.getName());
+                    tagVO.setColor(tag.getColor());
+                    return tagVO;
+                }).collect(Collectors.toList());
+                vo.setTags(tagVOs);
+            } else {
+                vo.setTags(new ArrayList<>());
+            }
+            
+            // TODO: 统计评论数
+            vo.setCommentCount(0);
+            
+            return vo;
+        }).collect(Collectors.toList());
     }
     
     @Operation(summary = "获取文章详情")
@@ -47,8 +129,49 @@ public class ArticleController {
         Article article = articleService.getArticleById(id);
         // 增加浏览量
         articleService.incrementViewCount(id);
-        // TODO: 转换为 VO
-        return Result.success(null);
+        
+        // 转换为 VO
+        ArticleDetailVO vo = new ArticleDetailVO();
+        vo.setId(article.getId());
+        vo.setTitle(article.getTitle());
+        vo.setContent(article.getContent());
+        vo.setSummary(article.getSummary());
+        vo.setCoverImage(article.getCoverImage());
+        vo.setCategoryId(article.getCategoryId());
+        vo.setViewCount(article.getViewCount());
+        vo.setLikeCount(article.getLikeCount());
+        vo.setWordCount(article.getWordCount());
+        vo.setReadTime(article.getReadTime());
+        vo.setCreatedAt(article.getCreatedAt());
+        vo.setPublishedAt(article.getPublishedAt());
+        
+        // 查询分类名称
+        if (article.getCategoryId() != null) {
+            Category category = categoryService.getCategoryById(article.getCategoryId());
+            vo.setCategoryName(category.getName());
+        }
+        
+        // 查询标签列表
+        List<Long> tagIds = articleService.getTagIdsByArticleId(article.getId());
+        if (CollUtil.isNotEmpty(tagIds)) {
+            List<TagVO> tagVOs = tagIds.stream().map(tagId -> {
+                Tag tag = tagService.getTagById(tagId);
+                TagVO tagVO = new TagVO();
+                tagVO.setId(tag.getId());
+                tagVO.setName(tag.getName());
+                tagVO.setColor(tag.getColor());
+                return tagVO;
+            }).collect(Collectors.toList());
+            vo.setTags(tagVOs);
+        } else {
+            vo.setTags(new ArrayList<>());
+        }
+        
+        // TODO: 统计评论数
+        vo.setCommentCount(0);
+        // TODO: 查询上一篇/下一篇
+        
+        return Result.success(vo);
     }
     
     @Operation(summary = "创建文章")
@@ -62,8 +185,14 @@ public class ArticleController {
         article.setCategoryId(dto.getCategoryId());
         article.setStatus(dto.getStatus());
         article.setUserId(1L);  // TODO: 从 JWT 获取当前用户ID
+        
         Long id = articleService.createArticle(article);
-        // TODO: 处理标签关联
+        
+        // 保存标签关联
+        if (CollUtil.isNotEmpty(dto.getTagIds())) {
+            articleService.saveArticleTags(id, dto.getTagIds());
+        }
+        
         return Result.success(id);
     }
     
@@ -80,8 +209,12 @@ public class ArticleController {
         article.setCoverImage(dto.getCoverImage());
         article.setCategoryId(dto.getCategoryId());
         article.setStatus(dto.getStatus());
+        
         articleService.updateArticle(article);
-        // TODO: 处理标签关联
+        
+        // 更新标签关联
+        articleService.saveArticleTags(id, dto.getTagIds());
+        
         return Result.success(null);
     }
     
