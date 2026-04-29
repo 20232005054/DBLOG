@@ -39,7 +39,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/*/admin/**",      // 拦截所有 admin 开头的接口
                         "/api/*/admin",         // 拦截所有 admin 接口
                         "/api/users/me/**",     // 拦截用户个人信息接口
-                        "/api/users/me"         // 拦截用户个人信息接口
+                        "/api/users/me",        // 拦截用户个人信息接口
+                        "/api/favorites/**"     // 拦截收藏接口（需要登录）
                 )
                 .excludePathPatterns(
                         "/doc.html",            // Knife4j 文档不拦截

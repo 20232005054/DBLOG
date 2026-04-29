@@ -36,4 +36,14 @@ public class ArticleVO {
     private LocalDateTime createdAt;
     
     private LocalDateTime publishedAt;
+    
+    /**
+     * 收藏数
+     */
+    private Integer favoriteCount;
+    
+    /**
+     * 当前用户是否已收藏（需要登录）
+     */
+    private Boolean isFavorited;
 }

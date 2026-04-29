@@ -47,9 +47,12 @@ public class ArticleController {
     @Autowired
     private CommentService commentService;
     
+    @Autowired
+    private com.blog.service.ArticleFavoriteService articleFavoriteService;
+    
     @Operation(summary = "分页查询文章列表（前台）")
     @GetMapping
-    public Result<PageResult<ArticleVO>> listArticles(ArticleQueryDTO queryDTO) {
+    public Result<PageResult<ArticleVO>> listArticles(ArticleQueryDTO queryDTO, HttpServletRequest request) {
         Page<Article> page = articleService.pageArticles(
                 queryDTO.getCurrent(),
                 queryDTO.getSize(),
@@ -57,8 +60,11 @@ public class ArticleController {
                 queryDTO.getKeyword()
         );
         
+        // 获取当前用户ID（可能为null，游客）
+        Long currentUserId = (Long) request.getAttribute("userId");
+        
         // 转换为 VO
-        List<ArticleVO> voList = convertToArticleVOList(page.getRecords());
+        List<ArticleVO> voList = convertToArticleVOList(page.getRecords(), currentUserId);
         
         PageResult<ArticleVO> result = new PageResult<>(page.getTotal(), voList);
         return Result.success(result);
@@ -71,12 +77,16 @@ public class ArticleController {
             @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size,
             @Parameter(description = "状态（0-草稿 1-已发布 2-已归档，不传查所有）") @RequestParam(required = false) Integer status,
             @Parameter(description = "分类ID") @RequestParam(required = false) Long categoryId,
-            @Parameter(description = "关键词") @RequestParam(required = false) String keyword) {
+            @Parameter(description = "关键词") @RequestParam(required = false) String keyword,
+            HttpServletRequest request) {
         
         Page<Article> page = articleService.pageArticlesAdmin(current, size, status, categoryId, keyword);
         
+        // 获取当前用户ID
+        Long currentUserId = (Long) request.getAttribute("userId");
+        
         // 转换为 VO
-        List<ArticleVO> voList = convertToArticleVOList(page.getRecords());
+        List<ArticleVO> voList = convertToArticleVOList(page.getRecords(), currentUserId);
         
         PageResult<ArticleVO> result = new PageResult<>(page.getTotal(), voList);
         return Result.success(result);
@@ -84,8 +94,11 @@ public class ArticleController {
     
     /**
      * 转换 Article 列表为 ArticleVO 列表
+     * @param articles 文章列表
+     * @param currentUserId 当前用户ID（可能为null）
+     * @return ArticleVO列表
      */
-    private List<ArticleVO> convertToArticleVOList(List<Article> articles) {
+    private List<ArticleVO> convertToArticleVOList(List<Article> articles, Long currentUserId) {
         return articles.stream().map(article -> {
             ArticleVO vo = new ArticleVO();
             vo.setId(article.getId());
@@ -123,6 +136,16 @@ public class ArticleController {
             
             // 统计评论数
             vo.setCommentCount(commentService.countByArticleId(article.getId()));
+            
+            // 收藏数
+            vo.setFavoriteCount(articleFavoriteService.countByArticleId(article.getId()));
+            
+            // 是否已收藏（需要登录）
+            if (currentUserId != null) {
+                vo.setIsFavorited(articleFavoriteService.isFavorited(article.getId(), currentUserId));
+            } else {
+                vo.setIsFavorited(false);
+            }
             
             return vo;
         }).collect(Collectors.toList());
