@@ -76,4 +76,11 @@ public class TagController {
         tagService.deleteTag(id);
         return Result.success(null);
     }
+    
+    @Operation(summary = "标签云")
+    @GetMapping("/cloud")
+    public Result<List<com.blog.vo.TagCloudVO>> getTagCloud() {
+        List<com.blog.vo.TagCloudVO> tagCloud = tagService.getTagCloud();
+        return Result.success(tagCloud);
+    }
 }

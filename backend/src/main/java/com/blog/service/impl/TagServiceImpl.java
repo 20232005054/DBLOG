@@ -21,6 +21,9 @@ public class TagServiceImpl implements TagService {
     @Autowired
     private TagMapper tagMapper;
     
+    @Autowired
+    private com.blog.service.ArticleService articleService;
+    
     @Override
     public List<Tag> listTags() {
         return tagMapper.selectList(null);
@@ -55,5 +58,39 @@ public class TagServiceImpl implements TagService {
         Tag tag = getTagById(id);
         tagMapper.deleteById(id);
         log.info("删除标签：{}", tag.getName());
+    }
+    
+    @Override
+    public List<com.blog.vo.TagCloudVO> getTagCloud() {
+        List<Tag> tags = tagMapper.selectList(null);
+        
+        // 统计每个标签的文章数
+        List<com.blog.vo.TagCloudVO> tagCloudList = tags.stream()
+            .map(tag -> {
+                Integer articleCount = articleService.countByTagId(tag.getId());
+                
+                // 根据文章数量确定大小
+                String size;
+                if (articleCount >= 20) {
+                    size = "large";
+                } else if (articleCount >= 10) {
+                    size = "medium";
+                } else {
+                    size = "small";
+                }
+                
+                return new com.blog.vo.TagCloudVO(
+                    tag.getId(),
+                    tag.getName(),
+                    tag.getColor(),
+                    articleCount,
+                    size
+                );
+            })
+            .filter(vo -> vo.getArticleCount() > 0)  // 过滤掉没有文章的标签
+            .sorted((a, b) -> b.getArticleCount().compareTo(a.getArticleCount()))  // 按文章数降序
+            .collect(java.util.stream.Collectors.toList());
+        
+        return tagCloudList;
     }
 }

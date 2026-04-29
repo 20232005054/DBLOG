@@ -74,4 +74,29 @@ public interface ArticleService {
      * 查询下一篇文章（发布时间晚于当前文章的最近一篇）
      */
     Article getNextArticle(Long currentArticleId, java.time.LocalDateTime publishedAt);
+    
+    /**
+     * 文章点赞（基于 IP）
+     */
+    Integer likeArticle(Long articleId, String ipAddress);
+    
+    /**
+     * 取消点赞
+     */
+    Integer unlikeArticle(Long articleId, String ipAddress);
+    
+    /**
+     * 检查是否已点赞
+     */
+    boolean hasLiked(Long articleId, String ipAddress);
+    
+    /**
+     * 文章归档（按年月分组）
+     */
+    java.util.Map<Integer, java.util.Map<Integer, java.util.List<Article>>> getArchive();
+    
+    /**
+     * 热门文章列表
+     */
+    java.util.List<Article> getHotArticles(Integer limit);
 }

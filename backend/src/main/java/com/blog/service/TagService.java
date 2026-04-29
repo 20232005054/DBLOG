@@ -33,4 +33,9 @@ public interface TagService {
      * 删除标签
      */
     void deleteTag(Long id);
+    
+    /**
+     * 标签云（带文章数量和大小）
+     */
+    List<com.blog.vo.TagCloudVO> getTagCloud();
 }

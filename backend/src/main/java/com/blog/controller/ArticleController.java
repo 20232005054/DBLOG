@@ -248,4 +248,93 @@ public class ArticleController {
         articleService.deleteArticle(id);
         return Result.success(null);
     }
+    
+    @Operation(summary = "文章点赞")
+    @PostMapping("/{id}/like")
+    public Result<java.util.Map<String, Integer>> likeArticle(
+            @Parameter(description = "文章ID") @PathVariable Long id,
+            HttpServletRequest request) {
+        String ipAddress = com.blog.common.utils.IpUtil.getClientIp(request);
+        Integer likeCount = articleService.likeArticle(id, ipAddress);
+        return Result.success(java.util.Map.of("likeCount", likeCount));
+    }
+    
+    @Operation(summary = "取消点赞")
+    @DeleteMapping("/{id}/like")
+    public Result<java.util.Map<String, Integer>> unlikeArticle(
+            @Parameter(description = "文章ID") @PathVariable Long id,
+            HttpServletRequest request) {
+        String ipAddress = com.blog.common.utils.IpUtil.getClientIp(request);
+        Integer likeCount = articleService.unlikeArticle(id, ipAddress);
+        return Result.success(java.util.Map.of("likeCount", likeCount));
+    }
+    
+    @Operation(summary = "文章归档")
+    @GetMapping("/archive")
+    public Result<List<com.blog.vo.ArchiveVO>> getArchive() {
+        java.util.Map<Integer, java.util.Map<Integer, List<Article>>> archiveMap = articleService.getArchive();
+        
+        // 转换为 VO
+        List<com.blog.vo.ArchiveVO> archiveList = archiveMap.entrySet().stream()
+            .map(this::convertToArchiveVO)
+            .collect(Collectors.toList());
+        
+        return Result.success(archiveList);
+    }
+    
+    /**
+     * 转换为归档 VO
+     */
+    private com.blog.vo.ArchiveVO convertToArchiveVO(
+            java.util.Map.Entry<Integer, java.util.Map<Integer, List<Article>>> yearEntry) {
+        Integer year = yearEntry.getKey();
+        
+        List<com.blog.vo.ArchiveVO.MonthArchive> months = yearEntry.getValue().entrySet().stream()
+            .map(this::convertToMonthArchive)
+            .collect(Collectors.toList());
+        
+        return new com.blog.vo.ArchiveVO(year, months);
+    }
+    
+    /**
+     * 转换为月份归档
+     */
+    private com.blog.vo.ArchiveVO.MonthArchive convertToMonthArchive(
+            java.util.Map.Entry<Integer, List<Article>> monthEntry) {
+        Integer month = monthEntry.getKey();
+        
+        List<com.blog.vo.ArticleSimpleVO> articles = monthEntry.getValue().stream()
+            .map(this::convertToArticleSimpleVO)
+            .collect(Collectors.toList());
+        
+        return new com.blog.vo.ArchiveVO.MonthArchive(month, articles);
+    }
+    
+    /**
+     * 转换为简单文章 VO
+     */
+    private com.blog.vo.ArticleSimpleVO convertToArticleSimpleVO(Article article) {
+        com.blog.vo.ArticleSimpleVO vo = new com.blog.vo.ArticleSimpleVO();
+        vo.setId(article.getId());
+        vo.setTitle(article.getTitle());
+        return vo;
+    }
+    
+    @Operation(summary = "热门文章")
+    @GetMapping("/hot")
+    public Result<List<com.blog.vo.HotArticleVO>> getHotArticles(
+            @Parameter(description = "数量") @RequestParam(defaultValue = "10") Integer limit) {
+        List<Article> articles = articleService.getHotArticles(limit);
+        
+        // 转换为 VO
+        List<com.blog.vo.HotArticleVO> voList = articles.stream()
+            .map(article -> new com.blog.vo.HotArticleVO(
+                article.getId(),
+                article.getTitle(),
+                article.getViewCount()
+            ))
+            .collect(Collectors.toList());
+        
+        return Result.success(voList);
+    }
 }

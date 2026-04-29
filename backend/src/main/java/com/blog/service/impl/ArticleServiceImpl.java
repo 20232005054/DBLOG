@@ -32,6 +32,9 @@ public class ArticleServiceImpl implements ArticleService {
     @Autowired
     private ArticleTagMapper articleTagMapper;
     
+    @Autowired
+    private com.blog.mapper.ArticleLikeMapper articleLikeMapper;
+    
     @Override
     public Page<Article> pageArticles(Integer current, Integer size, Long categoryId, String keyword) {
         Page<Article> page = new Page<>(current, size);
@@ -247,5 +250,115 @@ public class ArticleServiceImpl implements ArticleService {
         );
         
         return articles.isEmpty() ? null : articles.get(0);
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer likeArticle(Long articleId, String ipAddress) {
+        // 检查文章是否存在
+        Article article = articleMapper.selectById(articleId);
+        if (article == null) {
+            throw new BusinessException("文章不存在");
+        }
+        
+        // 检查是否已点赞
+        if (hasLiked(articleId, ipAddress)) {
+            throw new BusinessException("您已经点赞过了");
+        }
+        
+        // 创建点赞记录
+        com.blog.entity.ArticleLike articleLike = new com.blog.entity.ArticleLike();
+        articleLike.setArticleId(articleId);
+        articleLike.setIpAddress(ipAddress);
+        articleLike.setCreatedAt(LocalDateTime.now());
+        articleLikeMapper.insert(articleLike);
+        
+        // 更新文章点赞数
+        article.setLikeCount(article.getLikeCount() + 1);
+        articleMapper.updateById(article);
+        
+        log.info("文章点赞成功：articleId={}, ip={}", articleId, ipAddress);
+        return article.getLikeCount();
+    }
+    
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer unlikeArticle(Long articleId, String ipAddress) {
+        // 检查文章是否存在
+        Article article = articleMapper.selectById(articleId);
+        if (article == null) {
+            throw new BusinessException("文章不存在");
+        }
+        
+        // 检查是否已点赞
+        if (!hasLiked(articleId, ipAddress)) {
+            throw new BusinessException("您还未点赞");
+        }
+        
+        // 删除点赞记录
+        articleLikeMapper.delete(
+            new LambdaQueryWrapper<com.blog.entity.ArticleLike>()
+                .eq(com.blog.entity.ArticleLike::getArticleId, articleId)
+                .eq(com.blog.entity.ArticleLike::getIpAddress, ipAddress)
+        );
+        
+        // 更新文章点赞数
+        article.setLikeCount(Math.max(0, article.getLikeCount() - 1));
+        articleMapper.updateById(article);
+        
+        log.info("取消点赞成功：articleId={}, ip={}", articleId, ipAddress);
+        return article.getLikeCount();
+    }
+    
+    @Override
+    public boolean hasLiked(Long articleId, String ipAddress) {
+        Long count = articleLikeMapper.selectCount(
+            new LambdaQueryWrapper<com.blog.entity.ArticleLike>()
+                .eq(com.blog.entity.ArticleLike::getArticleId, articleId)
+                .eq(com.blog.entity.ArticleLike::getIpAddress, ipAddress)
+        );
+        return count > 0;
+    }
+    
+    @Override
+    public java.util.Map<Integer, java.util.Map<Integer, java.util.List<Article>>> getArchive() {
+        // 查询所有已发布的文章，按发布时间降序
+        List<Article> articles = articleMapper.selectList(
+            new LambdaQueryWrapper<Article>()
+                .eq(Article::getStatus, 1)
+                .orderByDesc(Article::getPublishedAt)
+        );
+        
+        // 按年月分组
+        java.util.Map<Integer, java.util.Map<Integer, java.util.List<Article>>> archive = new java.util.LinkedHashMap<>();
+        
+        for (Article article : articles) {
+            if (article.getPublishedAt() == null) {
+                continue;
+            }
+            
+            int year = article.getPublishedAt().getYear();
+            int month = article.getPublishedAt().getMonthValue();
+            
+            archive.computeIfAbsent(year, k -> new java.util.LinkedHashMap<>())
+                   .computeIfAbsent(month, k -> new java.util.ArrayList<>())
+                   .add(article);
+        }
+        
+        return archive;
+    }
+    
+    @Override
+    public java.util.List<Article> getHotArticles(Integer limit) {
+        if (limit == null || limit <= 0) {
+            limit = 10;
+        }
+        
+        return articleMapper.selectList(
+            new LambdaQueryWrapper<Article>()
+                .eq(Article::getStatus, 1)  // 只查询已发布的文章
+                .orderByDesc(Article::getViewCount)  // 按浏览量降序
+                .last("LIMIT " + limit)
+        );
     }
 }
