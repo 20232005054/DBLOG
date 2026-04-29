@@ -69,7 +69,7 @@ public class ArticleController {
     public Result<PageResult<ArticleVO>> listArticlesAdmin(
             @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
             @Parameter(description = "每页数量") @RequestParam(defaultValue = "10") Integer size,
-            @Parameter(description = "状态（0-草稿 1-已发布，不传查所有）") @RequestParam(required = false) Integer status,
+            @Parameter(description = "状态（0-草稿 1-已发布 2-已归档，不传查所有）") @RequestParam(required = false) Integer status,
             @Parameter(description = "分类ID") @RequestParam(required = false) Long categoryId,
             @Parameter(description = "关键词") @RequestParam(required = false) String keyword) {
         
