@@ -214,4 +214,38 @@ public class ArticleServiceImpl implements ArticleService {
         );
         return count.intValue();
     }
+    
+    @Override
+    public Article getPrevArticle(Long currentArticleId, java.time.LocalDateTime publishedAt) {
+        if (publishedAt == null) {
+            return null;
+        }
+        
+        List<Article> articles = articleMapper.selectList(
+            new LambdaQueryWrapper<Article>()
+                .eq(Article::getStatus, 1)  // 只查询已发布的文章
+                .lt(Article::getPublishedAt, publishedAt)  // 发布时间早于当前文章
+                .orderByDesc(Article::getPublishedAt)  // 按发布时间降序
+                .last("LIMIT 1")  // 只取一条
+        );
+        
+        return articles.isEmpty() ? null : articles.get(0);
+    }
+    
+    @Override
+    public Article getNextArticle(Long currentArticleId, java.time.LocalDateTime publishedAt) {
+        if (publishedAt == null) {
+            return null;
+        }
+        
+        List<Article> articles = articleMapper.selectList(
+            new LambdaQueryWrapper<Article>()
+                .eq(Article::getStatus, 1)  // 只查询已发布的文章
+                .gt(Article::getPublishedAt, publishedAt)  // 发布时间晚于当前文章
+                .orderByAsc(Article::getPublishedAt)  // 按发布时间升序
+                .last("LIMIT 1")  // 只取一条
+        );
+        
+        return articles.isEmpty() ? null : articles.get(0);
+    }
 }

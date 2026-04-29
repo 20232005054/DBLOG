@@ -64,4 +64,14 @@ public interface ArticleService {
      * 统计标签下的文章数（只统计已发布）
      */
     Integer countByTagId(Long tagId);
+    
+    /**
+     * 查询上一篇文章（发布时间早于当前文章的最近一篇）
+     */
+    Article getPrevArticle(Long currentArticleId, java.time.LocalDateTime publishedAt);
+    
+    /**
+     * 查询下一篇文章（发布时间晚于当前文章的最近一篇）
+     */
+    Article getNextArticle(Long currentArticleId, java.time.LocalDateTime publishedAt);
 }

@@ -175,7 +175,22 @@ public class ArticleController {
         // 统计评论数
         vo.setCommentCount(commentService.countByArticleId(article.getId()));
         
-        // TODO: 查询上一篇/下一篇（阶段 2 增强功能）
+        // 查询上一篇/下一篇
+        Article prevArticle = articleService.getPrevArticle(article.getId(), article.getPublishedAt());
+        if (prevArticle != null) {
+            com.blog.vo.ArticleSimpleVO prevVO = new com.blog.vo.ArticleSimpleVO();
+            prevVO.setId(prevArticle.getId());
+            prevVO.setTitle(prevArticle.getTitle());
+            vo.setPrevArticle(prevVO);
+        }
+        
+        Article nextArticle = articleService.getNextArticle(article.getId(), article.getPublishedAt());
+        if (nextArticle != null) {
+            com.blog.vo.ArticleSimpleVO nextVO = new com.blog.vo.ArticleSimpleVO();
+            nextVO.setId(nextArticle.getId());
+            nextVO.setTitle(nextArticle.getTitle());
+            vo.setNextArticle(nextVO);
+        }
         
         return Result.success(vo);
     }
