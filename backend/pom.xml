@@ -99,6 +99,12 @@
             <scope>runtime</scope>
         </dependency>
         
+        <!-- Spring Security Crypto (用于密码加密) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        
         <!-- Hutool 工具类 -->
         <dependency>
             <groupId>cn.hutool</groupId>

@@ -29,6 +29,9 @@ public class CommentController {
     @Autowired
     private CommentService commentService;
     
+    @Autowired
+    private com.blog.common.utils.JwtUtil jwtUtil;
+    
     @Operation(summary = "分页查询评论列表")
     @GetMapping("/article/{articleId}")
     public Result<PageResult<CommentVO>> listComments(
@@ -64,7 +67,7 @@ public class CommentController {
         return Result.success(result);
     }
     
-    @Operation(summary = "发表评论")
+    @Operation(summary = "发表评论", description = "支持游客和登录用户，登录用户需在请求头携带Token")
     @PostMapping
     public Result<Long> createComment(@Valid @RequestBody CommentDTO dto, HttpServletRequest request) {
         Comment comment = new Comment();
@@ -72,8 +75,8 @@ public class CommentController {
         comment.setContent(dto.getContent());
         comment.setParentId(dto.getParentId());
         
-        // 从 JWT 获取用户ID（如果已登录）
-        Long userId = (Long) request.getAttribute("userId");
+        // 尝试从 JWT 获取用户ID（如果已登录）
+        Long userId = extractUserIdFromToken(request);
         if (userId != null) {
             comment.setUserId(userId);
         }
@@ -81,6 +84,25 @@ public class CommentController {
         
         Long id = commentService.createComment(comment, request);
         return Result.success(id);
+    }
+    
+    /**
+     * 从请求头的Token中提取用户ID（可选认证）
+     */
+    private Long extractUserIdFromToken(HttpServletRequest request) {
+        String token = request.getHeader("Authorization");
+        if (token != null && token.startsWith("Bearer ")) {
+            token = token.substring(7);
+            try {
+                if (jwtUtil.validateToken(token)) {
+                    return jwtUtil.getUserIdFromToken(token);
+                }
+            } catch (Exception e) {
+                // Token无效，当作游客处理
+                return null;
+            }
+        }
+        return null;
     }
     
     @Operation(summary = "删除评论")

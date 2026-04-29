@@ -23,6 +23,9 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private CommentMapper commentMapper;
     
+    @Autowired
+    private com.blog.mapper.UserMapper userMapper;
+    
     @Override
     public Page<Comment> pageComments(Long articleId, Integer current, Integer size) {
         Page<Comment> page = new Page<>(current, size);
@@ -41,8 +44,15 @@ public class CommentServiceImpl implements CommentService {
         String ip = IpUtil.getClientIp(request);
         comment.setIpAddress(ip);
         
-        // 如果是游客评论，基于 IP 生成昵称
-        if (comment.getUserId() == null) {
+        // 如果是登录用户，从数据库查询用户昵称
+        if (comment.getUserId() != null) {
+            com.blog.entity.User user = userMapper.selectById(comment.getUserId());
+            if (user != null) {
+                comment.setNickname(user.getNickname());
+                comment.setEmail(user.getEmail());
+            }
+        } else {
+            // 如果是游客评论，基于 IP 生成昵称
             comment.setNickname(IpUtil.generateVisitorNickname(ip));
             comment.setEmail(null);
         }

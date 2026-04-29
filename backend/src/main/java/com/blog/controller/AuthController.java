@@ -53,6 +53,20 @@ public class AuthController {
         return Result.success(loginVO);
     }
     
+    @Operation(summary = "用户注册")
+    @PostMapping("/register")
+    public Result<Long> register(@Valid @RequestBody com.blog.dto.RegisterDTO dto) {
+        User user = new User();
+        user.setUsername(dto.getUsername());
+        user.setPassword(dto.getPassword());
+        user.setNickname(dto.getNickname());
+        user.setEmail(dto.getEmail());
+        user.setRole("USER");  // 默认角色为普通用户
+        
+        Long id = userService.createUser(user);
+        return Result.success(id);
+    }
+    
     @Operation(summary = "退出登录")
     @PostMapping("/logout")
     public Result<Void> logout() {

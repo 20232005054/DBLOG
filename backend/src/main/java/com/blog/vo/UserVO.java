@@ -2,6 +2,8 @@ package com.blog.vo;
 
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 /**
  * 用户 VO
  */
@@ -14,5 +16,9 @@ public class UserVO {
     
     private String nickname;
     
+    private String email;
+    
     private String role;
+    
+    private LocalDateTime createdAt;
 }
