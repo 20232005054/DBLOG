@@ -13,6 +13,13 @@ spring:
   jackson:
     time-zone: GMT+8
     date-format: yyyy-MM-dd HH:mm:ss
+  
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB      # 单个文件最大大小
+      max-request-size: 20MB   # 整个请求最大大小
 
 # MyBatis-Plus 配置
 mybatis-plus:
@@ -42,6 +49,13 @@ server:
 jwt:
   secret: your-secret-key-change-this-in-production-please-use-a-long-random-string
   expiration: 604800  # 7天有效期（单位：秒）
+
+# MinIO 配置
+minio:
+  endpoint: http://127.0.0.1:9005
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket-name: blog
 
 # 日志配置
 logging:
