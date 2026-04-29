@@ -1,64 +1,440 @@
 <template>
   <div class="home-page">
-    <el-container>
-      <el-header>
-        <h1>个人博客系统</h1>
-      </el-header>
-      <el-main>
-        <el-card>
-          <h2>欢迎来到个人博客系统</h2>
-          <p>前端项目框架搭建完成！</p>
-          <el-space>
-            <el-button type="primary" @click="$router.push('/login')">登录</el-button>
-            <el-button @click="$router.push('/register')">注册</el-button>
-            <el-button @click="toggleTheme">切换主题</el-button>
-          </el-space>
-        </el-card>
-      </el-main>
-    </el-container>
+    <!-- Banner 区域 -->
+    <div class="banner">
+      <div class="banner-content">
+        <h1 class="banner-title">{{ siteConfig.siteName || '欢迎来到我的博客' }}</h1>
+        <p class="banner-subtitle">{{ siteConfig.motto || '分享技术，记录生活' }}</p>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="home-content">
+      <!-- 左侧：文章列表 -->
+      <div class="main-section">
+        <Loading v-if="loading" />
+        <Empty v-else-if="!loading && articleList.length === 0" description="暂无文章" />
+        <div v-else class="article-list">
+          <ArticleCard
+            v-for="article in articleList"
+            :key="article.id"
+            :article="article"
+          />
+        </div>
+
+        <!-- 分页 -->
+        <Pagination
+          v-if="total > 0"
+          :current="currentPage"
+          :page-size="pageSize"
+          :total="total"
+          @change="handlePageChange"
+        />
+      </div>
+
+      <!-- 右侧：侧边栏 -->
+      <aside class="sidebar">
+        <!-- 个人信息卡片 -->
+        <div class="sidebar-card author-card">
+          <el-avatar :size="80" class="author-avatar">
+            {{ siteConfig.authorName?.charAt(0) || 'A' }}
+          </el-avatar>
+          <h3 class="author-name">{{ siteConfig.authorName || '博主' }}</h3>
+          <p class="author-desc">{{ siteConfig.authorDesc || '这个人很懒，什么都没写' }}</p>
+          <div class="author-stats">
+            <div class="stat-item">
+              <div class="stat-value">{{ statistics.articleCount || 0 }}</div>
+              <div class="stat-label">文章</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ statistics.categoryCount || 0 }}</div>
+              <div class="stat-label">分类</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ statistics.tagCount || 0 }}</div>
+              <div class="stat-label">标签</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 热门文章 -->
+        <div class="sidebar-card">
+          <h3 class="card-title">
+            <el-icon><TrendCharts /></el-icon>
+            热门文章
+          </h3>
+          <div class="hot-articles">
+            <div
+              v-for="(article, index) in hotArticles"
+              :key="article.id"
+              class="hot-article-item"
+              @click="$router.push(`/article/${article.id}`)"
+            >
+              <span class="hot-index" :class="`rank-${index + 1}`">{{ index + 1 }}</span>
+              <span class="hot-title">{{ article.title }}</span>
+            </div>
+            <Empty v-if="hotArticles.length === 0" description="暂无热门文章" :size="60" />
+          </div>
+        </div>
+
+        <!-- 标签云 -->
+        <div class="sidebar-card">
+          <h3 class="card-title">
+            <el-icon><PriceTag /></el-icon>
+            标签云
+          </h3>
+          <div class="tag-cloud">
+            <el-tag
+              v-for="tag in tags"
+              :key="tag.id"
+              class="tag-item"
+              :type="getRandomTagType()"
+              @click="$router.push(`/tag/${tag.id}`)"
+            >
+              {{ tag.name }} ({{ tag.articleCount }})
+            </el-tag>
+            <Empty v-if="tags.length === 0" description="暂无标签" :size="60" />
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { useThemeStore } from '@/stores/theme'
+import { ref, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useConfigStore } from '@/stores/config'
+import { getArticleList } from '@/api/article'
+import { getTagList } from '@/api/tag'
+import { getStatistics } from '@/api/statistics'
+import ArticleCard from '@/components/article/ArticleCard.vue'
+import Loading from '@/components/common/Loading.vue'
+import Empty from '@/components/common/Empty.vue'
+import Pagination from '@/components/common/Pagination.vue'
+import { TrendCharts, PriceTag } from '@element-plus/icons-vue'
 
-const themeStore = useThemeStore()
+const router = useRouter()
+const configStore = useConfigStore()
 
-const toggleTheme = () => {
-  themeStore.toggleTheme()
+const siteConfig = computed(() => configStore.siteConfig)
+
+// 文章列表
+const loading = ref(false)
+const articleList = ref([])
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
+
+// 热门文章
+const hotArticles = ref([])
+
+// 标签云
+const tags = ref([])
+
+// 统计数据
+const statistics = ref({
+  articleCount: 0,
+  categoryCount: 0,
+  tagCount: 0
+})
+
+// 加载文章列表
+const loadArticles = async () => {
+  loading.value = true
+  try {
+    const res = await getArticleList({
+      current: currentPage.value,
+      size: pageSize.value
+    })
+    articleList.value = res.records || []
+    total.value = res.total || 0
+  } catch (error) {
+    console.error('加载文章列表失败：', error)
+  } finally {
+    loading.value = false
+  }
 }
+
+// 加载热门文章（按浏览量排序，取前5条）
+const loadHotArticles = async () => {
+  try {
+    const res = await getArticleList({
+      current: 1,
+      size: 5,
+      orderBy: 'view_count',
+      orderType: 'desc'
+    })
+    hotArticles.value = res.records || []
+  } catch (error) {
+    console.error('加载热门文章失败：', error)
+  }
+}
+
+// 加载标签云
+const loadTags = async () => {
+  try {
+    const res = await getTagList({
+      current: 1,
+      size: 20
+    })
+    tags.value = res.records || []
+  } catch (error) {
+    console.error('加载标签失败：', error)
+  }
+}
+
+// 加载统计数据
+const loadStatistics = async () => {
+  try {
+    const res = await getStatistics()
+    statistics.value = res || {}
+  } catch (error) {
+    console.error('加载统计数据失败：', error)
+  }
+}
+
+// 分页切换
+const handlePageChange = (page) => {
+  currentPage.value = page
+  loadArticles()
+  // 滚动到顶部
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 随机标签类型
+const getRandomTagType = () => {
+  const types = ['', 'success', 'info', 'warning', 'danger']
+  return types[Math.floor(Math.random() * types.length)]
+}
+
+onMounted(() => {
+  loadArticles()
+  loadHotArticles()
+  loadTags()
+  loadStatistics()
+})
 </script>
 
 <style scoped lang="scss">
 .home-page {
-  width: 100%;
-  min-height: 100vh;
-  
-  .el-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #409EFF;
-    color: white;
-  }
-  
-  .el-main {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-    
-    .el-card {
-      width: 600px;
-      text-align: center;
-      
-      h2 {
-        margin-bottom: 20px;
+  .banner {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 80px 0;
+    margin: -30px -20px 30px;
+    text-align: center;
+    color: #fff;
+
+    .banner-content {
+      .banner-title {
+        font-size: 48px;
+        font-weight: bold;
+        margin: 0 0 20px;
       }
-      
-      p {
-        margin-bottom: 30px;
-        color: #666;
+
+      .banner-subtitle {
+        font-size: 20px;
+        opacity: 0.9;
+        margin: 0;
+      }
+    }
+  }
+
+  .home-content {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 30px;
+
+    .main-section {
+      .article-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+    }
+
+    .sidebar {
+      .sidebar-card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+        .card-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 18px;
+          font-weight: bold;
+          margin: 0 0 15px;
+          color: #303133;
+        }
+      }
+
+      .author-card {
+        text-align: center;
+
+        .author-avatar {
+          margin-bottom: 15px;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .author-name {
+          font-size: 20px;
+          font-weight: bold;
+          margin: 0 0 10px;
+          color: #303133;
+        }
+
+        .author-desc {
+          font-size: 14px;
+          color: #909399;
+          margin: 0 0 20px;
+        }
+
+        .author-stats {
+          display: flex;
+          justify-content: space-around;
+          padding-top: 20px;
+          border-top: 1px solid #f0f0f0;
+
+          .stat-item {
+            .stat-value {
+              font-size: 24px;
+              font-weight: bold;
+              color: #409EFF;
+              margin-bottom: 5px;
+            }
+
+            .stat-label {
+              font-size: 14px;
+              color: #909399;
+            }
+          }
+        }
+      }
+
+      .hot-articles {
+        .hot-article-item {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 10px 0;
+          border-bottom: 1px solid #f0f0f0;
+          cursor: pointer;
+          transition: all 0.3s;
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          &:hover {
+            color: #409EFF;
+            transform: translateX(5px);
+          }
+
+          .hot-index {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #f0f0f0;
+            color: #909399;
+
+            &.rank-1 {
+              background: #f56c6c;
+              color: #fff;
+            }
+
+            &.rank-2 {
+              background: #e6a23c;
+              color: #fff;
+            }
+
+            &.rank-3 {
+              background: #67c23a;
+              color: #fff;
+            }
+          }
+
+          .hot-title {
+            flex: 1;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+      }
+
+      .tag-cloud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+
+        .tag-item {
+          cursor: pointer;
+          transition: transform 0.3s;
+
+          &:hover {
+            transform: scale(1.1);
+          }
+        }
+      }
+    }
+  }
+}
+
+// 暗黑模式
+:global(.dark) .home-page {
+  .home-content .sidebar {
+    .sidebar-card {
+      background: #2d2d2d;
+
+      .card-title {
+        color: #e0e0e0;
+      }
+    }
+
+    .author-card {
+      .author-name {
+        color: #e0e0e0;
+      }
+    }
+
+    .hot-articles .hot-article-item {
+      border-bottom-color: #3a3a3a;
+    }
+  }
+}
+
+// 响应式
+@media (max-width: 992px) {
+  .home-page {
+    .banner {
+      padding: 60px 0;
+
+      .banner-content {
+        .banner-title {
+          font-size: 36px;
+        }
+
+        .banner-subtitle {
+          font-size: 16px;
+        }
+      }
+    }
+
+    .home-content {
+      grid-template-columns: 1fr;
+
+      .sidebar {
+        display: none;
       }
     }
   }
