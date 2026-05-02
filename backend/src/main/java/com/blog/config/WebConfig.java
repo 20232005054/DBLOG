@@ -36,11 +36,24 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns(
-                        "/api/*/admin/**",      // 拦截所有 admin 开头的接口
-                        "/api/*/admin",         // 拦截所有 admin 接口
-                        "/api/users/me/**",     // 拦截用户个人信息接口
-                        "/api/users/me",        // 拦截用户个人信息接口
-                        "/api/favorites/**"     // 拦截收藏接口（需要登录）
+                        "/api/articles/admin/**",   // 拦截文章管理接口
+                        "/api/articles/admin",      // 拦截文章管理接口
+                        "/api/categories/admin/**", // 拦截分类管理接口
+                        "/api/categories/admin",    // 拦截分类管理接口
+                        "/api/tags/admin/**",       // 拦截标签管理接口
+                        "/api/tags/admin",          // 拦截标签管理接口
+                        "/api/friend-links/admin/**", // 拦截友链管理接口
+                        "/api/friend-links/admin",    // 拦截友链管理接口
+                        "/api/comments/admin/**",   // 拦截评论管理接口
+                        "/api/comments/admin",      // 拦截评论管理接口
+                        "/api/message-board/admin/**", // 拦截留言管理接口
+                        "/api/message-board/admin",    // 拦截留言管理接口
+                        "/api/site-config/**",      // 拦截网站配置接口
+                        "/api/users/admin/**",      // 拦截用户管理接口
+                        "/api/users/admin",         // 拦截用户管理接口
+                        "/api/users/me/**",         // 拦截用户个人信息接口
+                        "/api/users/me",            // 拦截用户个人信息接口
+                        "/api/favorites/**"         // 拦截收藏接口（需要登录）
                 )
                 .excludePathPatterns(
                         "/doc.html",            // Knife4j 文档不拦截

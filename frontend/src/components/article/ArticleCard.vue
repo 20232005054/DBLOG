@@ -19,8 +19,11 @@
           v-for="tag in article.tags"
           :key="tag.id"
           size="small"
-          :color="tag.color"
-          effect="plain"
+          :style="{
+            backgroundColor: tag.color || '#409EFF',
+            color: getContrastColor(tag.color || '#409EFF'),
+            borderColor: tag.color || '#409EFF'
+          }"
         >
           {{ tag.name }}
         </el-tag>
@@ -54,6 +57,7 @@
 import { useRouter } from 'vue-router'
 import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
 import { formatDate } from '@/utils/format'
+import { getContrastColor } from '@/utils/color'
 
 const props = defineProps({
   article: {

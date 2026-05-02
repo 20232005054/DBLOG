@@ -27,12 +27,21 @@
 
         <!-- 分类和标签 -->
         <div class="article-tags">
-          <el-tag v-if="article.categoryName" type="primary" @click="$router.push(`/category/${article.categoryId}`)">
+          <el-tag 
+            v-if="article.categoryName" 
+            type="primary" 
+            @click="$router.push(`/category/${article.categoryId}`)"
+          >
             {{ article.categoryName }}
           </el-tag>
           <el-tag
             v-for="tag in article.tags"
             :key="tag.id"
+            :style="{
+              backgroundColor: tag.color || '#409EFF',
+              color: getContrastColor(tag.color || '#409EFF'),
+              borderColor: tag.color || '#409EFF'
+            }"
             @click="$router.push(`/tag/${tag.id}`)"
           >
             {{ tag.name }}
@@ -97,6 +106,7 @@ import { getArticleById, likeArticle, unlikeArticle, checkLikeStatus } from '@/a
 import { addFavorite, removeFavorite, checkFavoriteStatus } from '@/api/favorite'
 import { ElMessage } from 'element-plus'
 import { formatDate } from '@/utils/format'
+import { getContrastColor } from '@/utils/color'
 import Loading from '@/components/common/Loading.vue'
 import Empty from '@/components/common/Empty.vue'
 import CommentForm from '@/components/comment/CommentForm.vue'

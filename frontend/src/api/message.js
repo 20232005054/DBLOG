@@ -2,64 +2,20 @@ import request from '@/utils/request'
 
 /**
  * 分页查询留言列表
+ * @param {Object} params - 查询参数
+ * @param {Number} params.current - 页码
+ * @param {Number} params.size - 每页数量
+ * @returns {Promise}
  */
-export function getMessageList(params) {
-  return request({
-    url: '/messages',
-    method: 'get',
-    params
-  })
-}
-
-/**
- * 发表留言
- */
-export function createMessage(data) {
-  return request({
-    url: '/messages',
-    method: 'post',
-    data
-  })
+export const getMessageList = (params) => {
+  return request.get('/messages', { params })
 }
 
 /**
  * 删除留言
+ * @param {Number} id - 留言ID
+ * @returns {Promise}
  */
-export function deleteMessage(id) {
-  return request({
-    url: `/messages/${id}`,
-    method: 'delete'
-  })
-}
-
-/**
- * 分页查询留言列表（管理员）
- */
-export function getMessageListAdmin(params) {
-  return request({
-    url: '/messages/admin',
-    method: 'get',
-    params
-  })
-}
-
-/**
- * 审核留言（管理员）
- */
-export function reviewMessage(id, data) {
-  return request({
-    url: `/messages/admin/${id}/review`,
-    method: 'put',
-    data
-  })
-}
-
-/**
- * 删除留言（管理员）
- */
-export function deleteMessageAdmin(id) {
-  return request({
-    url: `/messages/admin/${id}`,
-    method: 'delete'
-  })
+export const deleteMessage = (id) => {
+  return request.delete(`/messages/admin/${id}`)
 }

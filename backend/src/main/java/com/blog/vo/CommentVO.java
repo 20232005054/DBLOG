@@ -20,4 +20,9 @@ public class CommentVO {
     private LocalDateTime createdAt;
     
     private List<CommentVO> replies;  // 回复列表
+    
+    // 管理员查询时需要的字段
+    private Long articleId;  // 文章ID
+    
+    private String articleTitle;  // 文章标题
 }

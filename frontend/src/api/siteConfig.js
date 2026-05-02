@@ -1,63 +1,47 @@
 import request from '@/utils/request'
 
 /**
- * 获取网站配置（Map格式）
+ * 获取所有网站配置（Map格式）
+ * @returns {Promise}
  */
-export function getSiteConfigMap() {
-  return request({
-    url: '/siteConfig/map',
-    method: 'get'
-  })
+export const getSiteConfigMap = () => {
+  return request.get('/site-config')
 }
 
 /**
- * 获取网站配置列表
+ * 获取所有网站配置（List格式）
+ * @returns {Promise}
  */
-export function getSiteConfigList() {
-  return request({
-    url: '/siteConfig/admin',
-    method: 'get'
-  })
+export const getSiteConfigList = () => {
+  return request.get('/site-config/list')
 }
 
 /**
- * 获取单个配置
+ * 创建或更新单个配置
+ * @param {Object} data - 配置数据
+ * @param {String} data.configKey - 配置键
+ * @param {String} data.configValue - 配置值
+ * @param {String} [data.description] - 配置描述
+ * @returns {Promise}
  */
-export function getSiteConfig(key) {
-  return request({
-    url: `/siteConfig/admin/${key}`,
-    method: 'get'
-  })
-}
-
-/**
- * 保存或更新配置
- */
-export function saveSiteConfig(data) {
-  return request({
-    url: '/siteConfig/admin',
-    method: 'post',
-    data
-  })
+export const saveOrUpdateConfig = (data) => {
+  return request.post('/site-config/admin', data)
 }
 
 /**
  * 批量更新配置
+ * @param {Array} dataList - 配置数据列表
+ * @returns {Promise}
  */
-export function batchUpdateSiteConfig(data) {
-  return request({
-    url: '/siteConfig/admin/batch',
-    method: 'put',
-    data
-  })
+export const batchUpdateConfigs = (dataList) => {
+  return request.put('/site-config/admin/batch', dataList)
 }
 
 /**
  * 删除配置
+ * @param {Number} id - 配置ID
+ * @returns {Promise}
  */
-export function deleteSiteConfig(key) {
-  return request({
-    url: `/siteConfig/admin/${key}`,
-    method: 'delete'
-  })
+export const deleteConfig = (id) => {
+  return request.delete(`/site-config/admin/${id}`)
 }

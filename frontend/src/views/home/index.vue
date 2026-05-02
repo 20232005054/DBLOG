@@ -88,7 +88,11 @@
               v-for="tag in tags"
               :key="tag.id"
               class="tag-item"
-              :type="getRandomTagType()"
+              :style="{
+                backgroundColor: tag.color || '#409EFF',
+                color: getContrastColor(tag.color || '#409EFF'),
+                borderColor: tag.color || '#409EFF'
+              }"
               @click="$router.push(`/tag/${tag.id}`)"
             >
               {{ tag.name }} ({{ tag.articleCount }})
@@ -113,6 +117,7 @@ import Loading from '@/components/common/Loading.vue'
 import Empty from '@/components/common/Empty.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import { TrendCharts, PriceTag } from '@element-plus/icons-vue'
+import { getContrastColor } from '@/utils/color'
 
 const router = useRouter()
 const configStore = useConfigStore()
@@ -140,6 +145,9 @@ const statistics = ref({
 })
 
 // 加载文章列表
+// 后端接口：GET /api/articles?current=1&size=10
+// 返回类型：Result<PageResult<ArticleVO>>
+// 响应拦截器返回：PageResult对象 {total: Long, list: List<ArticleVO>}
 const loadArticles = async () => {
   loading.value = true
   try {
@@ -147,8 +155,16 @@ const loadArticles = async () => {
       current: currentPage.value,
       size: pageSize.value
     })
-    articleList.value = res.records || []
-    total.value = res.total || 0
+    console.log('文章列表响应数据：', res)
+    // 后端返回 PageResult：{total, list}
+    if (res && typeof res === 'object' && 'list' in res) {
+      articleList.value = res.list || []
+      total.value = res.total || 0
+    } else {
+      console.error('响应数据格式错误，期望 PageResult 对象，实际：', res)
+      articleList.value = []
+      total.value = 0
+    }
   } catch (error) {
     console.error('加载文章列表失败：', error)
   } finally {
@@ -165,20 +181,33 @@ const loadHotArticles = async () => {
       orderBy: 'view_count',
       orderType: 'desc'
     })
-    hotArticles.value = res.records || []
+    console.log('热门文章响应数据：', res)
+    // 后端返回 PageResult：{total, list}
+    if (res && typeof res === 'object' && 'list' in res) {
+      hotArticles.value = res.list || []
+    } else {
+      hotArticles.value = []
+    }
   } catch (error) {
     console.error('加载热门文章失败：', error)
   }
 }
 
 // 加载标签云
+// 后端接口：GET /api/tags
+// 返回类型：Result<List<TagVO>>
+// 响应拦截器返回：List<TagVO>（数组）
 const loadTags = async () => {
   try {
-    const res = await getTagList({
-      current: 1,
-      size: 20
-    })
-    tags.value = res.records || []
+    const res = await getTagList()
+    console.log('标签列表响应数据：', res)
+    // 后端返回数组
+    if (Array.isArray(res)) {
+      tags.value = res
+    } else {
+      console.error('响应数据格式错误，期望数组，实际：', res)
+      tags.value = []
+    }
   } catch (error) {
     console.error('加载标签失败：', error)
   }
@@ -200,12 +229,6 @@ const handlePageChange = (page) => {
   loadArticles()
   // 滚动到顶部
   window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-// 随机标签类型
-const getRandomTagType = () => {
-  const types = ['', 'success', 'info', 'warning', 'danger']
-  return types[Math.floor(Math.random() * types.length)]
 }
 
 onMounted(() => {

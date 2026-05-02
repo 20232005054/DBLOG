@@ -154,7 +154,7 @@ const profileRules = {
   ],
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { validator: validateEmail, trigger: 'blur' }
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
   ]
 }
 
@@ -165,7 +165,7 @@ const passwordRules = {
   ],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { validator: validatePassword, trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度为6-20个字符', trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
@@ -196,7 +196,8 @@ const handleUpdateProfile = async () => {
       await userStore.getUserInfo()
       ElMessage.success('个人信息更新成功')
     } catch (error) {
-      ElMessage.error(error.message || '更新失败')
+      // 错误已经在 request.js 中处理了
+      console.error('更新失败：', error)
     } finally {
       updateLoading.value = false
     }
@@ -228,7 +229,8 @@ const handleUpdatePassword = async () => {
         window.location.href = '/login'
       }, 1500)
     } catch (error) {
-      ElMessage.error(error.message || '修改失败')
+      // 错误已经在 request.js 中处理了
+      console.error('修改失败：', error)
     } finally {
       passwordLoading.value = false
     }

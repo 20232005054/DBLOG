@@ -26,6 +26,9 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private com.blog.mapper.UserMapper userMapper;
     
+    @Autowired
+    private com.blog.mapper.ArticleMapper articleMapper;
+    
     @Override
     public Page<Comment> pageComments(Long articleId, Integer current, Integer size) {
         Page<Comment> page = new Page<>(current, size);
@@ -34,6 +37,30 @@ public class CommentServiceImpl implements CommentService {
                .eq(Comment::getStatus, 1)  // 只查询已通过的评论
                .isNull(Comment::getParentId)  // 只查询顶级评论
                .orderByDesc(Comment::getCreatedAt);
+        return commentMapper.selectPage(page, wrapper);
+    }
+    
+    @Override
+    public Page<Comment> pageAllComments(Integer current, Integer size, Long articleId, String keyword) {
+        Page<Comment> page = new Page<>(current, size);
+        LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
+        
+        // 可选的文章ID过滤
+        if (articleId != null) {
+            wrapper.eq(Comment::getArticleId, articleId);
+        }
+        
+        // 可选的关键词搜索（搜索昵称或内容）
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            wrapper.and(w -> w.like(Comment::getNickname, keyword)
+                             .or()
+                             .like(Comment::getContent, keyword));
+        }
+        
+        // 只查询顶级评论（不包括回复）
+        wrapper.isNull(Comment::getParentId)
+               .orderByDesc(Comment::getCreatedAt);
+        
         return commentMapper.selectPage(page, wrapper);
     }
     

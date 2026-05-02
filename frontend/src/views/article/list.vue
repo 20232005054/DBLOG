@@ -116,6 +116,9 @@ const queryParams = reactive({
 })
 
 // 加载文章列表
+// 后端接口：GET /api/articles?current=1&size=10&keyword=&categoryId=&tagId=
+// 返回类型：Result<PageResult<ArticleVO>>
+// 响应拦截器返回：PageResult对象 {total: Long, list: List<ArticleVO>}
 const loadArticles = async () => {
   loading.value = true
   try {
@@ -135,8 +138,17 @@ const loadArticles = async () => {
     }
 
     const res = await getArticleList(params)
-    articleList.value = res.records || []
-    total.value = res.total || 0
+    console.log('文章列表响应数据：', res)
+    
+    // 后端返回 PageResult：{total, list}
+    if (res && typeof res === 'object' && 'list' in res) {
+      articleList.value = res.list || []
+      total.value = res.total || 0
+    } else {
+      console.error('响应数据格式错误，期望 PageResult 对象，实际：', res)
+      articleList.value = []
+      total.value = 0
+    }
   } catch (error) {
     console.error('加载文章列表失败：', error)
   } finally {
@@ -145,20 +157,42 @@ const loadArticles = async () => {
 }
 
 // 加载分类列表
+// 后端接口：GET /api/categories
+// 返回类型：Result<List<CategoryVO>>
+// 响应拦截器返回：List<CategoryVO>（数组）
 const loadCategories = async () => {
   try {
-    const res = await getCategoryList({ current: 1, size: 100 })
-    categories.value = res.records || []
+    const res = await getCategoryList()
+    console.log('分类列表响应数据：', res)
+    
+    // 后端返回数组
+    if (Array.isArray(res)) {
+      categories.value = res
+    } else {
+      console.error('响应数据格式错误，期望数组，实际：', res)
+      categories.value = []
+    }
   } catch (error) {
     console.error('加载分类列表失败：', error)
   }
 }
 
 // 加载标签列表
+// 后端接口：GET /api/tags
+// 返回类型：Result<List<TagVO>>
+// 响应拦截器返回：List<TagVO>（数组）
 const loadTags = async () => {
   try {
-    const res = await getTagList({ current: 1, size: 100 })
-    tags.value = res.records || []
+    const res = await getTagList()
+    console.log('标签列表响应数据：', res)
+    
+    // 后端返回数组
+    if (Array.isArray(res)) {
+      tags.value = res
+    } else {
+      console.error('响应数据格式错误，期望数组，实际：', res)
+      tags.value = []
+    }
   } catch (error) {
     console.error('加载标签列表失败：', error)
   }

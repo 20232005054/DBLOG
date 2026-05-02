@@ -11,12 +11,42 @@ export function favoriteArticle(articleId) {
 }
 
 /**
+ * 收藏文章（别名）
+ */
+export function addFavorite(articleId) {
+  return request({
+    url: `/favorites/${articleId}`,
+    method: 'post'
+  })
+}
+
+/**
  * 取消收藏
  */
 export function unfavoriteArticle(articleId) {
   return request({
     url: `/favorites/${articleId}`,
     method: 'delete'
+  })
+}
+
+/**
+ * 取消收藏（别名）
+ */
+export function removeFavorite(articleId) {
+  return request({
+    url: `/favorites/${articleId}`,
+    method: 'delete'
+  })
+}
+
+/**
+ * 检查收藏状态
+ */
+export function checkFavoriteStatus(articleId) {
+  return request({
+    url: `/favorites/${articleId}/status`,
+    method: 'get'
   })
 }
 

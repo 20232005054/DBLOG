@@ -5,7 +5,7 @@ import request from '@/utils/request'
  */
 export function getFriendLinkList() {
   return request({
-    url: '/friendLinks',
+    url: '/friend-links',
     method: 'get'
   })
 }
@@ -15,7 +15,7 @@ export function getFriendLinkList() {
  */
 export function getFriendLinkListAdmin(params) {
   return request({
-    url: '/friendLinks/admin',
+    url: '/friend-links/admin',
     method: 'get',
     params
   })
@@ -26,7 +26,7 @@ export function getFriendLinkListAdmin(params) {
  */
 export function createFriendLink(data) {
   return request({
-    url: '/friendLinks/admin',
+    url: '/friend-links/admin',
     method: 'post',
     data
   })
@@ -37,7 +37,7 @@ export function createFriendLink(data) {
  */
 export function updateFriendLink(id, data) {
   return request({
-    url: `/friendLinks/admin/${id}`,
+    url: `/friend-links/admin/${id}`,
     method: 'put',
     data
   })
@@ -48,7 +48,7 @@ export function updateFriendLink(id, data) {
  */
 export function deleteFriendLink(id) {
   return request({
-    url: `/friendLinks/admin/${id}`,
+    url: `/friend-links/admin/${id}`,
     method: 'delete'
   })
 }

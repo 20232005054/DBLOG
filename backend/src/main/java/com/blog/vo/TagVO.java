@@ -2,6 +2,8 @@ package com.blog.vo;
 
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 /**
  * 标签 VO
  */
@@ -15,4 +17,6 @@ public class TagVO {
     private String color;
     
     private Integer articleCount;
+    
+    private LocalDateTime createdAt;
 }

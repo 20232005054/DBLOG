@@ -41,6 +41,7 @@ public class CategoryController {
             vo.setName(category.getName());
             vo.setDescription(category.getDescription());
             vo.setSortOrder(category.getSortOrder());
+            vo.setCreatedAt(category.getCreatedAt());
             // 统计文章数
             vo.setArticleCount(articleService.countByCategoryId(category.getId()));
             return vo;

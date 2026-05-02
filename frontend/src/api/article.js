@@ -104,3 +104,34 @@ export function deleteArticle(id) {
     method: 'delete'
   })
 }
+
+/**
+ * 获取文章详情（管理员）
+ */
+export function getArticleById(id) {
+  return request({
+    url: `/articles/admin/${id}`,
+    method: 'get'
+  })
+}
+
+/**
+ * 更新文章状态（管理员）
+ */
+export function updateArticleStatus(id, status) {
+  return request({
+    url: `/articles/admin/${id}/status`,
+    method: 'put',
+    data: { status }
+  })
+}
+
+/**
+ * 检查文章点赞状态
+ */
+export function checkLikeStatus(id) {
+  return request({
+    url: `/articles/${id}/like/status`,
+    method: 'get'
+  })
+}

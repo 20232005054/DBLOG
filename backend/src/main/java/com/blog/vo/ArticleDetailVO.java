@@ -27,6 +27,8 @@ public class ArticleDetailVO {
     
     private List<TagVO> tags;
     
+    private Integer status;
+    
     private Integer viewCount;
     
     private Integer likeCount;

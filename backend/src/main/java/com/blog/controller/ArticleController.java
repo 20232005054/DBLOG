@@ -105,6 +105,7 @@ public class ArticleController {
             vo.setTitle(article.getTitle());
             vo.setSummary(article.getSummary());
             vo.setCoverImage(article.getCoverImage());
+            vo.setStatus(article.getStatus());
             vo.setViewCount(article.getViewCount());
             vo.setLikeCount(article.getLikeCount());
             vo.setWordCount(article.getWordCount());
@@ -213,6 +214,52 @@ public class ArticleController {
             nextVO.setId(nextArticle.getId());
             nextVO.setTitle(nextArticle.getTitle());
             vo.setNextArticle(nextVO);
+        }
+        
+        return Result.success(vo);
+    }
+    
+    @Operation(summary = "获取文章详情（管理员）")
+    @GetMapping("/admin/{id}")
+    public Result<ArticleDetailVO> getArticleAdmin(@Parameter(description = "文章ID") @PathVariable Long id) {
+        Article article = articleService.getArticleById(id);
+        
+        // 转换为 VO
+        ArticleDetailVO vo = new ArticleDetailVO();
+        vo.setId(article.getId());
+        vo.setTitle(article.getTitle());
+        vo.setContent(article.getContent());
+        vo.setSummary(article.getSummary());
+        vo.setCoverImage(article.getCoverImage());
+        vo.setCategoryId(article.getCategoryId());
+        vo.setStatus(article.getStatus());
+        vo.setViewCount(article.getViewCount());
+        vo.setLikeCount(article.getLikeCount());
+        vo.setWordCount(article.getWordCount());
+        vo.setReadTime(article.getReadTime());
+        vo.setCreatedAt(article.getCreatedAt());
+        vo.setPublishedAt(article.getPublishedAt());
+        
+        // 查询分类名称
+        if (article.getCategoryId() != null) {
+            Category category = categoryService.getCategoryById(article.getCategoryId());
+            vo.setCategoryName(category.getName());
+        }
+        
+        // 查询标签列表
+        List<Long> tagIds = articleService.getTagIdsByArticleId(article.getId());
+        if (CollUtil.isNotEmpty(tagIds)) {
+            List<TagVO> tagVOs = tagIds.stream().map(tagId -> {
+                Tag tag = tagService.getTagById(tagId);
+                TagVO tagVO = new TagVO();
+                tagVO.setId(tag.getId());
+                tagVO.setName(tag.getName());
+                tagVO.setColor(tag.getColor());
+                return tagVO;
+            }).collect(Collectors.toList());
+            vo.setTags(tagVOs);
+        } else {
+            vo.setTags(new ArrayList<>());
         }
         
         return Result.success(vo);

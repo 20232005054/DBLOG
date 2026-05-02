@@ -20,6 +20,14 @@ spring:
       enabled: true
       max-file-size: 10MB      # 单个文件最大大小
       max-request-size: 20MB   # 整个请求最大大小
+  
+  # DevTools 热部署配置
+  devtools:
+    restart:
+      enabled: true              # 启用热部署
+      additional-paths: src/main/java  # 监听的目录
+    livereload:
+      enabled: true              # 启用浏览器自动刷新
 
 # MyBatis-Plus 配置
 mybatis-plus:
@@ -42,8 +50,8 @@ mybatis-plus:
 # 服务器配置
 server:
   port: 8080
-  servlet:
-    context-path: /api
+  # servlet:
+  #   context-path: /api  # 注释掉，使用根路径
 
 # JWT 配置
 jwt:

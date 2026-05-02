@@ -12,9 +12,14 @@ import java.util.List;
 public interface CommentService {
     
     /**
-     * 分页查询评论列表
+     * 分页查询评论列表（按文章）
      */
     Page<Comment> pageComments(Long articleId, Integer current, Integer size);
+    
+    /**
+     * 分页查询所有评论（管理员）
+     */
+    Page<Comment> pageAllComments(Integer current, Integer size, Long articleId, String keyword);
     
     /**
      * 创建评论

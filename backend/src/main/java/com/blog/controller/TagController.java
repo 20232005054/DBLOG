@@ -39,6 +39,7 @@ public class TagController {
             vo.setId(tag.getId());
             vo.setName(tag.getName());
             vo.setColor(tag.getColor());
+            vo.setCreatedAt(tag.getCreatedAt());
             // 统计文章数
             vo.setArticleCount(articleService.countByTagId(tag.getId()));
             return vo;

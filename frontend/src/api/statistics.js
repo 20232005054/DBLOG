@@ -1,51 +1,17 @@
 import request from '@/utils/request'
 
 /**
- * 获取网站统计数据
+ * 获取站点统计数据
+ * @returns {Promise}
  */
-export function getStatistics() {
-  return request({
-    url: '/statistics',
-    method: 'get'
-  })
+export const getSiteStatistics = () => {
+  return request.get('/statistics/site')
 }
 
 /**
- * 获取文章统计
+ * 获取站点统计数据（前台用）
+ * @returns {Promise}
  */
-export function getArticleStatistics() {
-  return request({
-    url: '/statistics/articles',
-    method: 'get'
-  })
-}
-
-/**
- * 获取分类统计
- */
-export function getCategoryStatistics() {
-  return request({
-    url: '/statistics/categories',
-    method: 'get'
-  })
-}
-
-/**
- * 获取标签统计
- */
-export function getTagStatistics() {
-  return request({
-    url: '/statistics/tags',
-    method: 'get'
-  })
-}
-
-/**
- * 获取评论统计
- */
-export function getCommentStatistics() {
-  return request({
-    url: '/statistics/comments',
-    method: 'get'
-  })
+export const getStatistics = () => {
+  return request.get('/statistics/site')
 }

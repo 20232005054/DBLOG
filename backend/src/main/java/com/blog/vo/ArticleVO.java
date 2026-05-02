@@ -23,6 +23,8 @@ public class ArticleVO {
     
     private List<TagVO> tags;
     
+    private Integer status;
+    
     private Integer viewCount;
     
     private Integer likeCount;

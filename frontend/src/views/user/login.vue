@@ -71,7 +71,6 @@ import { useUserStore } from '@/stores/user'
 import { useConfigStore } from '@/stores/config'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
-import { validateUsername, validatePassword } from '@/utils/validate'
 
 const router = useRouter()
 const route = useRoute()
@@ -93,11 +92,11 @@ const loginForm = reactive({
 const loginRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { validator: validateUsername, trigger: 'blur' }
+    { min: 4, max: 20, message: '用户名长度为4-20个字符', trigger: 'blur' }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { validator: validatePassword, trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度为6-20个字符', trigger: 'blur' }
   ]
 }
 
@@ -117,7 +116,8 @@ const handleLogin = async () => {
       const redirect = route.query.redirect || '/'
       router.push(redirect)
     } catch (error) {
-      ElMessage.error(error.message || '登录失败')
+      // 错误已经在 request.js 中处理了，这里不需要再显示
+      console.error('登录失败：', error)
     } finally {
       loading.value = false
     }

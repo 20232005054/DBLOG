@@ -111,7 +111,6 @@ import { useConfigStore } from '@/stores/config'
 import { register } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { User, Avatar, Message, Lock } from '@element-plus/icons-vue'
-import { validateUsername, validatePassword, validateEmail } from '@/utils/validate'
 
 const router = useRouter()
 const configStore = useConfigStore()
@@ -145,7 +144,8 @@ const validateConfirmPassword = (rule, value, callback) => {
 const registerRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { validator: validateUsername, trigger: 'blur' }
+    { min: 4, max: 20, message: '用户名长度为4-20个字符', trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' }
   ],
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
@@ -153,11 +153,11 @@ const registerRules = {
   ],
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { validator: validateEmail, trigger: 'blur' }
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { validator: validatePassword, trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度为6-20个字符', trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: '请再次输入密码', trigger: 'blur' },
@@ -183,7 +183,8 @@ const handleRegister = async () => {
       ElMessage.success('注册成功，请登录')
       router.push('/login')
     } catch (error) {
-      ElMessage.error(error.message || '注册失败')
+      // 错误已经在 request.js 中处理了，这里不需要再显示
+      console.error('注册失败：', error)
     } finally {
       loading.value = false
     }

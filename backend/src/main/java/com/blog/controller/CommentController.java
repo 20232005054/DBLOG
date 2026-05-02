@@ -32,6 +32,9 @@ public class CommentController {
     @Autowired
     private com.blog.common.utils.JwtUtil jwtUtil;
     
+    @Autowired
+    private com.blog.mapper.ArticleMapper articleMapper;
+    
     @Operation(summary = "分页查询评论列表")
     @GetMapping("/article/{articleId}")
     public Result<PageResult<CommentVO>> listComments(
@@ -103,6 +106,49 @@ public class CommentController {
             }
         }
         return null;
+    }
+    
+    @Operation(summary = "管理员分页查询所有评论")
+    @GetMapping("/admin")
+    public Result<PageResult<CommentVO>> listCommentsAdmin(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
+            @Parameter(description = "每页数量") @RequestParam(defaultValue = "20") Integer size,
+            @Parameter(description = "文章ID（可选）") @RequestParam(required = false) Long articleId,
+            @Parameter(description = "关键词（可选）") @RequestParam(required = false) String keyword) {
+        Page<Comment> page = commentService.pageAllComments(current, size, articleId, keyword);
+        
+        // 转换为 VO
+        List<CommentVO> voList = page.getRecords().stream().map(comment -> {
+            CommentVO vo = new CommentVO();
+            vo.setId(comment.getId());
+            vo.setNickname(comment.getNickname());
+            vo.setContent(comment.getContent());
+            vo.setCreatedAt(comment.getCreatedAt());
+            vo.setArticleId(comment.getArticleId());
+            
+            // 查询文章标题
+            com.blog.entity.Article article = articleMapper.selectById(comment.getArticleId());
+            if (article != null) {
+                vo.setArticleTitle(article.getTitle());
+            }
+            
+            // 查询回复列表
+            List<Comment> replies = commentService.listReplies(comment.getId());
+            List<CommentVO> replyVOs = replies.stream().map(reply -> {
+                CommentVO replyVO = new CommentVO();
+                replyVO.setId(reply.getId());
+                replyVO.setNickname(reply.getNickname());
+                replyVO.setContent(reply.getContent());
+                replyVO.setCreatedAt(reply.getCreatedAt());
+                return replyVO;
+            }).collect(Collectors.toList());
+            vo.setReplies(replyVOs);
+            
+            return vo;
+        }).collect(Collectors.toList());
+        
+        PageResult<CommentVO> result = new PageResult<>(page.getTotal(), voList);
+        return Result.success(result);
     }
     
     @Operation(summary = "删除评论")
