@@ -123,6 +123,22 @@
             placeholder="请输入链接地址（如：https://example.com）"
           />
         </el-form-item>
+        <el-form-item label="图标地址" prop="avatar">
+          <el-input
+            v-model="formData.avatar"
+            placeholder="请输入图标URL（选填，如：https://example.com/favicon.ico）"
+          >
+            <template #append>
+              <el-button @click="handleAutoFillAvatar">
+                <el-icon><MagicStick /></el-icon>
+                自动填充
+              </el-button>
+            </template>
+          </el-input>
+          <div class="form-tip">
+            可以填写网站的 favicon 地址，或点击"自动填充"尝试获取
+          </div>
+        </el-form-item>
         <el-form-item label="链接描述" prop="description">
           <el-input
             v-model="formData.description"
@@ -162,7 +178,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, Refresh, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, Search, Refresh, Edit, Delete, MagicStick } from '@element-plus/icons-vue'
 import { getFriendLinkList, createFriendLink, updateFriendLink, deleteFriendLink } from '@/api/friendLink'
 import { formatDate } from '@/utils/format'
 import { validateUrl } from '@/utils/validate'
@@ -190,6 +206,7 @@ const formData = reactive({
   id: null,
   name: '',
   url: '',
+  avatar: '',
   description: '',
   sortOrder: 0,
   status: 1  // 默认启用
@@ -265,6 +282,7 @@ const handleEdit = (row) => {
   formData.id = row.id
   formData.name = row.name
   formData.url = row.url
+  formData.avatar = row.avatar || ''
   formData.description = row.description || ''
   formData.sortOrder = row.sortOrder || 0
   formData.status = row.status !== undefined ? row.status : 1
@@ -292,6 +310,23 @@ const handleDelete = (row) => {
   }).catch(() => {})
 }
 
+// 自动填充图标地址
+const handleAutoFillAvatar = () => {
+  if (!formData.url) {
+    ElMessage.warning('请先填写链接地址')
+    return
+  }
+  
+  try {
+    const url = new URL(formData.url)
+    const faviconUrl = `${url.protocol}//${url.host}/favicon.ico`
+    formData.avatar = faviconUrl
+    ElMessage.success('已自动填充图标地址')
+  } catch (error) {
+    ElMessage.error('链接地址格式不正确')
+  }
+}
+
 // 提交表单
 const handleSubmit = async () => {
   if (!formRef.value) return
@@ -304,6 +339,7 @@ const handleSubmit = async () => {
       const data = {
         name: formData.name,
         url: formData.url,
+        avatar: formData.avatar || null,
         description: formData.description,
         sortOrder: formData.sortOrder,
         status: formData.status
@@ -335,6 +371,7 @@ const handleDialogClose = () => {
   formData.id = null
   formData.name = ''
   formData.url = ''
+  formData.avatar = ''
   formData.description = ''
   formData.sortOrder = 0
   formData.status = 1
